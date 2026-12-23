@@ -1,0 +1,76 @@
+--- mk/libEGL/Makefile.orig
++++ mk/libEGL/Makefile
+@@ -23,7 +23,12 @@
+ 	platform_device.c \
+ 	platform_drm.c \
+ 	platform_surfaceless.c \
+-	platform_x11.c
++	platform_wayland.c \
++	platform_x11.c \
++	loader_wayland_helper.c \
++	wayland-drm.c \
++	wayland-drm-protocol.c \
++	linux-dmabuf-unstable-v1-protocol.c
+ .endif
+ 
+ .if ${XENOCARA_BUILD_DRI3:L} == "yes"
+@@ -46,6 +51,28 @@
+ 		-D_EGL_NATIVE_PLATFORM=_EGL_PLATFORM_X11 \
+ 		-DGALLIUM_SOFTPIPE
+ 
++LOCALBASE?=	/usr/local
++WL_SCANNER=	${LOCALBASE}/bin/wayland-scanner
++WL_DRM_XML=	${MESA_SRC}/src/egl/wayland/wayland-drm/wayland-drm.xml
++WL_DMABUF_XML=	${LOCALBASE}/share/wayland-protocols/unstable/linux-dmabuf/linux-dmabuf-unstable-v1.xml
++
++.if ${XENOCARA_BUILD_DRI:L} == "yes"
++CPPFLAGS+=	-I${MESA_SRC}/src/egl/wayland/wayland-drm \
++		-I${.OBJDIR} \
++		-I${LOCALBASE}/include \
++		-DHAVE_WAYLAND_PLATFORM \
++		-DWL_HIDE_DEPRECATED \
++		-DHAVE_WL_DISPATCH_QUEUE_TIMEOUT \
++		-DHAVE_WL_CREATE_QUEUE_WITH_NAME
++
++BUILDFIRST=	wayland-drm-client-protocol.h \
++		wayland-drm-server-protocol.h \
++		linux-dmabuf-unstable-v1-client-protocol.h
++CLEANFILES+=	${BUILDFIRST} \
++		wayland-drm-protocol.c \
++		linux-dmabuf-unstable-v1-protocol.c
++.endif
++
+ LDADD+= -Wl,--as-needed -Wl,--allow-shlib-undefined -Wl,--start-group
+ 
+ .if ${XENOCARA_BUILD_DRI:L} == "yes"
+@@ -67,7 +94,8 @@
+ 
+ .if ${XENOCARA_BUILD_DRI:L} == "yes"
+ LDADD+= -ldrm -lxcb-dri2 -lexpat \
+-	-L${.CURDIR}/../libgallium_dri/${__objdir} -lgallium_dri
++	-L${.CURDIR}/../libgallium_dri/${__objdir} -lgallium_dri \
++	-L${LOCALBASE}/lib -lwayland-client -lwayland-server
+ .endif
+ 
+ .if ${XENOCARA_BUILD_DRI3:L} == "yes"
+@@ -85,3 +113,20 @@
+ 
+ .PATH:	${MESA_SRC}/src/egl/main
+ .PATH:	${MESA_SRC}/src/egl/drivers/dri2
++.PATH:	${MESA_SRC}/src/egl/wayland/wayland-drm
++.PATH:	${MESA_SRC}/src/loader
++
++wayland-drm-protocol.c: ${WL_DRM_XML}
++	${WL_SCANNER} private-code ${WL_DRM_XML} ${.TARGET}
++
++wayland-drm-client-protocol.h: ${WL_DRM_XML}
++	${WL_SCANNER} client-header ${WL_DRM_XML} ${.TARGET}
++
++wayland-drm-server-protocol.h: ${WL_DRM_XML}
++	${WL_SCANNER} server-header ${WL_DRM_XML} ${.TARGET}
++
++linux-dmabuf-unstable-v1-protocol.c: ${WL_DMABUF_XML}
++	${WL_SCANNER} private-code ${WL_DMABUF_XML} ${.TARGET}
++
++linux-dmabuf-unstable-v1-client-protocol.h: ${WL_DMABUF_XML}
++	${WL_SCANNER} client-header ${WL_DMABUF_XML} ${.TARGET}
