@@ -86,3 +86,9 @@ doas make install
 
 Restart Firefox. `about:support` should now show Compositing as `WebRender` instead of `WebRender (Software)`.
 
+### OS Upgrade / syspatch
+
+After an OS upgrade or a syspatch that restored the original library, just
+update the cvs tree and run the build / install steps again. cvs merges changes
+into the patched Makefile and complains if they cause a conflict.
+
