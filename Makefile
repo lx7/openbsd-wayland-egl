@@ -27,5 +27,8 @@ clean:
 	cd ${MESA}/mk/$l && ${MAKE} clean
 .endfor
 
+check:
+	LD_LIBRARY_PATH=${MESA}/mk/libEGL/obj /usr/local/lib/firefox/gfxtest glx -w
+
 install:
 	cd ${MESA}/mk/libEGL && doas ${MAKE} install
